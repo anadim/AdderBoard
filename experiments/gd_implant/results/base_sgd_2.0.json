@@ -1,0 +1,1 @@
+{"args": {"opt": "sgd", "lr": 2.0, "steps": 8000, "bs": 128, "seed": 0, "warmup": 300, "eval_every": 250, "stop_at": 0.995, "out": "results/base_sgd_2.0.json"}, "log": [{"step": 250, "loss": NaN, "acc": 0.0}]}

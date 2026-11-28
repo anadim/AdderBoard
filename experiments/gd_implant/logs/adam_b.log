@@ -1,0 +1,4 @@
+step 500 loss 2.0953 |g| 0.218 test_exact 0.0000 (95s)
+step 1000 loss 1.6798 |g| 0.175 test_exact 0.0000 (174s)
+step 1500 loss 1.0537 |g| 0.211 test_exact 0.0000 (250s)
+step 2000 loss 0.0031 |g| 0.043 test_exact 0.9924 (328s)

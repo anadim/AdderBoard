@@ -1,0 +1,1 @@
+sgd lr=2.0 step 250 loss nan test_exact 0.0000 (27s)
