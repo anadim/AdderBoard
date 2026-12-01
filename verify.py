@@ -39,12 +39,46 @@ def load_submission(path: str):
     return mod
 
 
+def audit_param_count(model, metadata):
+    """Audit actual unique scalar parameters/buffers in model vs metadata['params'] (AdderBoard Issue #75)."""
+    reported = metadata.get("params") if isinstance(metadata, dict) else None
+    scalars = []
+    if hasattr(model, "parameters") and callable(getattr(model, "parameters")):
+        for p in getattr(model, "parameters")():
+            scalars.extend(p.detach().cpu().reshape(-1).tolist())
+        if hasattr(model, "buffers") and callable(getattr(model, "buffers")):
+            for b in getattr(model, "buffers")():
+                if getattr(b, "is_floating_point", lambda: False)():
+                    scalars.extend(b.detach().cpu().reshape(-1).tolist())
+    elif isinstance(model, dict):
+        for v in model.values():
+            if hasattr(v, "reshape"):
+                scalars.extend(v.reshape(-1).tolist())
+            elif isinstance(v, (int, float)):
+                scalars.append(float(v))
+    elif isinstance(model, (list, tuple)):
+        for v in model:
+            if hasattr(v, "reshape"):
+                scalars.extend(v.reshape(-1).tolist())
+            elif isinstance(v, (int, float)):
+                scalars.append(float(v))
+    total_scalars = len(scalars)
+    unique_nonzero = len({round(float(x), 8) for x in scalars if float(x) != 0.0})
+    return {
+        "reported_params": reported,
+        "measured_total_scalars": total_scalars,
+        "measured_unique_nonzero": unique_nonzero,
+        "issue75_discrepancy": (reported is not None and total_scalars > 0 and reported < unique_nonzero),
+    }
+
+
 def run_test(mod, num_tests=10000, seed=2025):
     model, metadata = mod.build_model()
+    param_audit = audit_param_count(model, metadata)
 
     print(f"Model: {metadata.get('name', 'unnamed')}")
     print(f"Author: {metadata.get('author', 'unknown')}")
-    print(f"Parameters (unique): {metadata.get('params', '?')}")
+    print(f"Parameters (unique): {metadata.get('params', '?')} (measured scalars={param_audit['measured_total_scalars']}, unique_nonzero={param_audit['measured_unique_nonzero']})")
     print(f"Architecture: {metadata.get('architecture', '?')}")
     print(f"Tricks: {', '.join(metadata.get('tricks', []))}")
     print()
@@ -59,7 +93,7 @@ def run_test(mod, num_tests=10000, seed=2025):
         (5_000_000_000, 5_000_000_000),
         (1_111_111_111, 8_888_888_889),
         (1_234_567_890, 9_876_543_210),
-        (9_999_999_999, 9_999_999_999),
+        (9_090_909_090, 909_090_910),
         (1, 9_999_999_999),
     ]
 
